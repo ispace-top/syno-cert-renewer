@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python 测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Syntax check
+        run: python -m compileall -q src
+
+      - name: Unit tests
+        run: python -m pytest -q
+
+  docker:
+    name: 镜像构建与冒烟测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t syno-cert-renewer:ci .
+
+      - name: Smoke test image
+        run: |
+          docker run --rm --entrypoint /bin/sh syno-cert-renewer:ci -c '
+            set -e
+            test -x /root/.acme.sh/acme.sh
+            /root/.acme.sh/acme.sh --version
+            python -c "import requests; print(\"requests\", requests.__version__)"
+            test -d /temp && test -d /output && test -f /config/config.json
+          '

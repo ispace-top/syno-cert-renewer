@@ -1,0 +1,83 @@
+<svg width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Syno Cert Renewer：群晖泛域名证书自动申请与续签">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#06101C"/>
+      <stop offset="0.55" stop-color="#0A1B26"/>
+      <stop offset="1" stop-color="#0C2A22"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1020 140) rotate(90) scale(190 300)">
+      <stop offset="0" stop-color="#3DDC97" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#3DDC97" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="380" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#07C160"/>
+      <stop offset="1" stop-color="#57E0A5"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3DDC97" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#07C160" stop-opacity="0.08"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="300" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#grid)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#glow)"/>
+  <circle cx="1020" cy="128" r="86" fill="#3DDC97" fill-opacity="0.12" filter="url(#soft)"/>
+
+  <!-- 左侧标题 -->
+  <text x="64" y="110" fill="#EAF7F0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="58" font-weight="700" letter-spacing="1">Syno Cert Renewer</text>
+  <text x="66" y="156" fill="#7FE0AE" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="23">群晖泛域名证书自动申请 · 续签 · 一键部署到 DSM</text>
+  <rect x="64" y="178" width="240" height="4" rx="2" fill="url(#accent)"/>
+
+  <g font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="16" font-weight="600">
+    <rect x="64" y="204" width="132" height="32" rx="16" fill="#07C160" fill-opacity="0.14" stroke="#07C160" stroke-opacity="0.5"/>
+    <text x="130" y="225" fill="#8FE8BB" text-anchor="middle">Let's Encrypt</text>
+
+    <rect x="206" y="204" width="96" height="32" rx="16" fill="#07C160" fill-opacity="0.14" stroke="#07C160" stroke-opacity="0.5"/>
+    <text x="254" y="225" fill="#8FE8BB" text-anchor="middle">DNS-01</text>
+
+    <rect x="312" y="204" width="104" height="32" rx="16" fill="#07C160" fill-opacity="0.14" stroke="#07C160" stroke-opacity="0.5"/>
+    <text x="364" y="225" fill="#8FE8BB" text-anchor="middle">泛域名</text>
+
+    <rect x="426" y="204" width="96" height="32" rx="16" fill="#07C160" fill-opacity="0.14" stroke="#07C160" stroke-opacity="0.5"/>
+    <text x="474" y="225" fill="#8FE8BB" text-anchor="middle">Docker</text>
+  </g>
+
+  <text x="64" y="278" fill="#4E7A66" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13">github.com/ispace-top/syno-cert-renewer</text>
+
+  <!-- 右侧：NAS → 证书盾牌 -->
+  <g>
+    <!-- NAS -->
+    <rect x="740" y="108" width="112" height="112" rx="14" fill="#0B1E19" stroke="#3DDC97" stroke-opacity="0.7" stroke-width="3"/>
+    <rect x="758" y="126" width="76" height="12" rx="4" fill="#12352A" stroke="#3DDC97" stroke-opacity="0.35"/>
+    <rect x="758" y="146" width="76" height="12" rx="4" fill="#12352A" stroke="#3DDC97" stroke-opacity="0.35"/>
+    <rect x="758" y="166" width="76" height="12" rx="4" fill="#12352A" stroke="#3DDC97" stroke-opacity="0.35"/>
+    <circle cx="770" cy="132" r="2.6" fill="#07C160"/>
+    <circle cx="770" cy="152" r="2.6" fill="#3DDC97"/>
+    <circle cx="770" cy="172" r="2.6" fill="#57E0A5"/>
+    <rect x="758" y="190" width="76" height="6" rx="3" fill="#3DDC97" fill-opacity="0.25"/>
+
+    <!-- 箭头 -->
+    <path d="M866 164H906" stroke="#3DDC97" stroke-width="3" stroke-linecap="round"/>
+    <path d="M894 154L908 164L894 174" stroke="#3DDC97" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 证书盾牌 -->
+    <path d="M980 92C1000 100 1020 102 1042 100V164C1042 196 1014 214 990 224C966 214 938 196 938 164V100C960 102 980 100 980 92Z" fill="url(#shield)" stroke="#3DDC97" stroke-width="3" stroke-opacity="0.85"/>
+    <path d="M966 158L982 174L1018 136" stroke="#8FE8BB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 域名标注 -->
+    <text x="990" y="76" fill="#8FE8BB" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" text-anchor="middle">*.example.com</text>
+
+    <!-- 装饰波形 -->
+    <g stroke="#3DDC97" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.55">
+      <path d="M1080 112a30 30 0 0 1 12 24"/>
+      <path d="M1094 98a48 48 0 0 1 20 40"/>
+    </g>
+  </g>
+</svg>

@@ -4,10 +4,11 @@
     "dns_api": "dns_cf",
     "acme_email": "youremail@example.com",
     "cert_output_path": "/output",
-    "renew_days_before_expiry": 30
+    "renew_days_before_expiry": 30,
+    "cert_check_interval_days": 7
   },
   "synology": {
-    "auto_deploy": true,
+    "auto_deploy": false,
     "username": "your_dsm_admin_user",
     "password": "your_dsm_admin_password",
     "hostname": "192.168.1.100",
@@ -18,9 +19,9 @@
   },
   "notifiers": {
     "wecom": {
-      "corp_id": "your_corp_id_from_config",
-      "corp_secret": "your_corp_secret_from_config",
-      "agent_id": "your_agent_id_from_config",
+      "corp_id": "",
+      "corp_secret": "",
+      "agent_id": "",
       "touser": "@all"
     }
   }

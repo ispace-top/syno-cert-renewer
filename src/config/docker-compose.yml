@@ -1,46 +1,51 @@
-## 示例docker-compose.yml文件，请根据您的实际情况修改。
-version: '3.8'
-
+# 群晖 / 威联通等 NAS 上的 Docker Compose 部署示例。
+# 使用前请根据实际情况修改环境变量；敏感信息（DSM 密码等）建议改用挂载 config.json 的方式。
 services:
   cert-renewer:
-    image: wapedkj/syno-cert-renewer:latest # 推荐使用最新的官方镜像
+    image: wapedkj/syno-cert-renewer:latest
     container_name: syno-cert-renewer
-    restart: always # 推荐使用 always 策略以确保服务持续运行
-    volumes:
-      # (必须) 挂载输出目录，用于在主机上直接获取生成的证书文件
-      - ./output:/output 
-      
-      # (必须) 挂载一个用于缓存企业微信 access_token 的临时目录
-      - ./temp:/temp
-
-      # (可选) 如果您希望使用文件进行配置，请取消此行的注释
-      # - ./config:/config
+    restart: unless-stopped
     environment:
-      # --- 基础配置 (必填项) ---
-      - DOMAIN=your.domain.com
-      - DNS_API=dns_dp
-      - ACME_EMAIL=youremail@example.com
+      TZ: Asia/Shanghai
 
-      # --- DNS API 凭证 (以 DNSPod 为例) ---
-      - DP_Id=your_dnspod_id
-      - DP_Key=your_dnspod_key
+      # ---- 基础配置（必填）----
+      DOMAIN: example.com
+      DNS_API: dns_cf
+      ACME_EMAIL: you@example.com
 
-      # --- (可选) 自动部署到 Synology DSM (密码等敏感信息建议写入 config.json) ---
-      - AUTO_DEPLOY_TO_SYNOLOGY=true
-      - SYNO_USERNAME=your_dsm_admin_user
-      - SYNO_PASSWORD=your_dsm_admin_password
-      - SYNO_HOSTNAME=192.168.1.100
-      - SYNO_PORT=5001
-      - SYNO_SCHEME=https
-      - SYNO_CERTIFICATE=
-      - SYNO_CREATE=1
+      # ---- DNS API 凭证（按服务商填写，变量名见 acme.sh dnsapi 文档）----
+      # Cloudflare:
+      CF_Token: ""
+      CF_Account_ID: ""
+      # DNSPod:
+      # DP_Id: ""
+      # DP_Key: ""
 
-      # --- (可选) 企业微信通知配置 ---
-      - WECOM_CORP_ID=
-      - WECOM_CORP_SECRET=
-      - WECOM_AGENT_ID=
-      - WECOM_TOUSER=@all
-      
-      # --- (可选) 定时与检查配置 ---
-      - CRON_SCHEDULE=0 3 * * * # Cron 表达式，默认每天凌晨3点执行
-      - RENEW_DAYS_BEFORE_EXPIRY=30 # 证书过期前多少天开始尝试续签，默认30天
+      # ---- 群晖 DSM 自动部署（可选）----
+      AUTO_DEPLOY_TO_SYNOLOGY: "true"
+      SYNO_USERNAME: your_dsm_admin_user
+      # 敏感信息建议写在挂载的 config.json 中，而不是这里
+      SYNO_PASSWORD: your_dsm_admin_password
+      SYNO_HOSTNAME: 192.168.1.100
+      SYNO_PORT: "5001"
+      SYNO_SCHEME: https
+      SYNO_CERTIFICATE: ""
+      SYNO_CREATE: "1"
+
+      # ---- 企业微信通知（可选）----
+      WECOM_CORP_ID: ""
+      WECOM_CORP_SECRET: ""
+      WECOM_AGENT_ID: ""
+      WECOM_TOUSER: "@all"
+
+      # ---- 检查与续签策略（可选）----
+      RENEW_DAYS_BEFORE_EXPIRY: "30"
+      CERT_CHECK_INTERVAL_DAYS: "7"
+
+    volumes:
+      # （必须）证书输出目录：主机上可直接获取生成的证书文件
+      - ./output:/output
+      # （必须）企业微信 access_token 缓存目录
+      - ./temp:/temp
+      # （可选）如需用 config.json 管理配置，取消注释并确保 ./config/config.json 存在
+      # - ./config:/config

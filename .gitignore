@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 运行时目录（证书输出 / token 缓存 / 本地配置）
+/output/
+/temp/
+/config/
+/acme.sh/
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/

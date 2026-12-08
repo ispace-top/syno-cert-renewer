@@ -1,9 +1,13 @@
-import os
+"""配置管理：环境变量优先，其次读取 /config/config.json。"""
 import json
 import logging
-from typing import Optional, Any
+import os
+from typing import Any, Optional
+
 
 class ConfigManager:
+    """单例配置管理器。"""
+
     _instance = None
     _initialized = False
 
@@ -12,68 +16,70 @@ class ConfigManager:
             cls._instance = super(ConfigManager, cls).__new__(cls)
         return cls._instance
 
-    def __init__(self, config_path='/config/config.json'):
+    def __init__(self, config_path: str = "/config/config.json"):
         if self._initialized:
             return
-            
+
         self.config = {}
+        # 环境变量本身在进程生命周期内不变，预先构建大写索引，避免每次读取都遍历
+        self._env_upper = {key.upper(): value for key, value in os.environ.items()}
+
         try:
-            with open(config_path, 'r', encoding='utf-8') as f:
-                self.config = json.load(f)
-            logging.info(f"成功从 {config_path} 加载配置文件。")
+            with open(config_path, "r", encoding="utf-8") as file:
+                self.config = json.load(file)
+            logging.info("成功从 %s 加载配置文件。", config_path)
         except FileNotFoundError:
-            logging.info(f"配置文件 {config_path} 未找到，将仅依赖环境变量。")
+            logging.info("配置文件 %s 未找到，将仅依赖环境变量。", config_path)
         except json.JSONDecodeError:
-            logging.warning(f"无法解析配置文件 {config_path}。请检查其格式。")
-        except Exception as e:
-            logging.error(f"加载配置文件 {config_path} 时发生未知错误: {e}")
+            logging.warning("无法解析配置文件 %s，请检查其格式。", config_path)
+        except OSError as error:
+            logging.error("加载配置文件 %s 时发生错误: %s", config_path, error)
 
         self._initialized = True
 
     def get(self, key_path: str, env_var: Optional[str] = None, default: Any = None) -> Any:
-        """
-        根据点分隔的路径从配置中获取值，并允许环境变量覆盖。
-        环境变量具有最高优先级。
-
-        :param key_path: 点分隔的路径，例如 'general.domain'
-        :param env_var: 对应的环境变量名
-        :param default: 如果都找不到，则返回此默认值
-        :return: 配置值
-        """
-        # 1. 检查环境变量(不区分大小写)
+        """按点分隔路径读取配置；环境变量优先级最高（名称不区分大小写）。"""
         if env_var:
-            # 创建一个不区分大小写的环境变量查找
-            env_vars_upper = {k.upper(): v for k, v in os.environ.items()}
-            env_value = env_vars_upper.get(env_var.upper())
-
+            env_value = self._env_upper.get(env_var.upper())
             if env_value is not None:
-                # 转换布尔值
-                if env_value.lower() in ('true', 'yes', '1'):
-                    return True
-                if env_value.lower() in ('false', 'no', '0'):
+                # 仅当调用方期望布尔值时做布尔转换，避免把数字配置（如 "1"）误转成 True
+                if isinstance(default, bool):
+                    lowered = env_value.lower()
+                    if lowered in ("true", "yes", "1"):
+                        return True
+                    if lowered in ("false", "no", "0"):
+                        return False
+                    logging.warning("环境变量 %s 的值 '%s' 不是合法布尔值，按 false 处理", env_var, env_value)
                     return False
-                # 对于非布尔值，直接返回字符串
                 return env_value
 
-        # 2. 如果环境变量未设置，则从文件配置中查找
-        temp_config = self.config
-        try:
-            keys = key_path.split('.')
-            for key in keys:
-                if isinstance(temp_config, dict):
-                    temp_config = temp_config.get(key)
-                else:
-                    return default
-            if temp_config is not None:
-                return temp_config
-        except (KeyError, TypeError):
-            pass
-
-        # 3. 如果都找不到，则返回默认值
-        return default
+        current: Any = self.config
+        for key in key_path.split("."):
+            if not isinstance(current, dict):
+                return default
+            current = current.get(key)
+            if current is None:
+                return default
+        return current
 
     @property
     def cert_check_interval_days(self) -> int:
-        """获取证书检查间隔天数，默认为7天"""
-        result = self.get('general.cert_check_interval_days', 'CERT_CHECK_INTERVAL_DAYS', 7)
-        return int(result) if result is not None else 7
+        """证书检查间隔天数，默认 7 天；非法值回退默认值。"""
+        raw = self.get("general.cert_check_interval_days", "CERT_CHECK_INTERVAL_DAYS", 7)
+        try:
+            value = int(str(raw).strip())
+        except (TypeError, ValueError):
+            logging.warning("CERT_CHECK_INTERVAL_DAYS 不是合法整数（%s），使用默认值 7", raw)
+            return 7
+        return max(value, 1)
+
+    @property
+    def renew_days_before_expiry(self) -> int:
+        """证书到期前多少天开始续签，默认 30 天。"""
+        raw = self.get("general.renew_days_before_expiry", "RENEW_DAYS_BEFORE_EXPIRY", 30)
+        try:
+            value = int(str(raw).strip())
+        except (TypeError, ValueError):
+            logging.warning("RENEW_DAYS_BEFORE_EXPIRY 不是合法整数（%s），使用默认值 30", raw)
+            return 30
+        return max(value, 1)

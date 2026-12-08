@@ -1,38 +1,49 @@
-# 使用轻量级的 Python Alpine 镜像作为基础
+# 群晖（Synology）泛域名证书自动申请 / 续签工具
+# 基于 python:3.11-alpine，多架构（amd64 / arm64）可用
 FROM python:3.11-alpine
 
-# 在一个指令层中完成所有软件包的更新和安装
-RUN apk update && apk upgrade && \
-    apk add --no-cache \
-    curl \
-    socat \
-    busybox-extras \
-    git \
-    openssl
+# acme.sh 版本固定，避免上游变更导致行为不一致（可用 --build-arg 覆盖）
+ARG ACME_SH_VERSION=3.1.7
 
-# 安装 Python 的 requests 库
-RUN pip install requests
+ENV TZ=Asia/Shanghai \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    CERT_OUTPUT_PATH=/output
 
-#直接从 GitHub 克隆 acme.sh 的代码仓库
-RUN git clone https://github.com/acmesh-official/acme.sh.git /root/.acme.sh
+# acme.sh 运行依赖（DNS-01 模式需要 curl 与 openssl）
+RUN apk add --no-cache \
+        curl \
+        socat \
+        openssl \
+    && rm -rf /var/cache/apk/*
 
-# --- 核心改动：为外部挂载准备配置目录 ---
-# 创建 /config 目录
-RUN mkdir /config
-# 将项目中的默认配置文件复制到容器的 /config 目录中
-# 如果用户挂载了外部文件，这个默认文件将被覆盖
-COPY src/config/config.json /config/
-
-# 为我们的应用程序设置主工作目录
 WORKDIR /app
 
-# 复制源代码和入口脚本
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 安装指定版本的 acme.sh（不使用 git，镜像更小、构建更可复现）
+RUN mkdir -p /root/.acme.sh \
+    && curl -fsSL "https://github.com/acmesh-official/acme.sh/archive/refs/tags/${ACME_SH_VERSION}.tar.gz" \
+        | tar -xz -C /tmp \
+    && cp -r "/tmp/acme.sh-${ACME_SH_VERSION}/." /root/.acme.sh/ \
+    && rm -rf "/tmp/acme.sh-${ACME_SH_VERSION}" \
+    && chmod +x /root/.acme.sh/acme.sh
+
+# 默认配置文件（如挂载 /config 则以挂载内容为准）；/temp 用于缓存企业微信 token
+COPY src/config/config.json /config/config.json
+RUN mkdir -p /temp /output
+
+WORKDIR /app
+
 COPY src/ /app/src
 COPY entrypoint.sh .
-
-# 给予入口脚本执行权限
 RUN chmod +x entrypoint.sh
 
-# 设置容器的入口点，默认以循环模式运行
+LABEL org.opencontainers.image.title="syno-cert-renewer" \
+      org.opencontainers.image.description="Synology 泛域名证书自动申请/续签工具（acme.sh + DSM 自动部署 + 企业微信通知）" \
+      org.opencontainers.image.source="https://github.com/ispace-top/syno-cert-renewer" \
+      org.opencontainers.image.licenses="MIT"
+
 ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["loop"]

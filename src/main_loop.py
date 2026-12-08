@@ -1,171 +1,179 @@
 #!/usr/bin/env python3
-"""
-证书续签循环执行程序
-该程序替代原来的cron定时任务，在一个循环中定期执行证书检查和更新任务，
-避免因cron执行导致的容器重启问题。
-"""
+"""证书续签循环执行程序。
 
-import os
-import sys
-import time
-import subprocess
-import logging
-from datetime import datetime, timedelta
+在容器内以「常驻循环」方式运行：启动后立即执行一次检查，之后根据
+「检查间隔」与「证书到期时间」计算下次运行时间，替代 cron 定时任务，
+避免容器重启导致的 cron 丢失问题。
+"""
 import json
+import logging
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timedelta
+from typing import Optional
 
-# 添加项目src目录到Python路径
-sys.path.append('/app/src')
+# 添加项目 src 目录到 Python 路径（容器内为 /app/src）
+sys.path.append("/app/src")
 
-from config_manager import ConfigManager
+from config_manager import ConfigManager  # noqa: E402
+from time_utils import format_local, now_local, to_local  # noqa: E402
 
-# 配置日志
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    stream=sys.stdout
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    stream=sys.stdout,
 )
-
 logger = logging.getLogger(__name__)
 
-# 状态文件路径
-STATE_FILE_PATH = '/app/.scheduler_state'
+STATE_FILE_PATH = "/app/.scheduler_state"
+CHECK_TIMEOUT_SECONDS = 900  # acme.sh DNS 验证可能较慢，给足 15 分钟
+SLEEP_CHUNK_SECONDS = 60
 
-# 设置时区
-tz_offset_hours = int(os.environ.get('TZ_OFFSET_HOURS', '8'))  # 默认东八区(中国时区)
-local_tz_offset = timedelta(hours=tz_offset_hours)
+STOP_REQUESTED = threading.Event()
+_current_process: Optional[subprocess.Popen] = None
+_process_lock = threading.Lock()
 
-def get_local_time():
-    """获取本地时间"""
-    return datetime.utcnow() + local_tz_offset
 
-def load_scheduler_state():
-    """加载调度器状态"""
+def _handle_signal(signum, _frame) -> None:
+    """收到 SIGTERM/SIGINT 时优雅退出，并终止正在执行的子进程。"""
+    logger.info("收到退出信号 (%s)，正在停止...", signum)
+    STOP_REQUESTED.set()
+    with _process_lock:
+        process = _current_process
+        if process is not None and process.poll() is None:
+            process.terminate()
+
+
+def load_scheduler_state() -> dict:
     if os.path.exists(STATE_FILE_PATH):
         try:
-            with open(STATE_FILE_PATH, 'r') as f:
-                return json.load(f)
-        except Exception as e:
-            logger.warning(f"无法加载调度器状态: {e}")
+            with open(STATE_FILE_PATH, "r", encoding="utf-8") as file:
+                return json.load(file)
+        except (OSError, json.JSONDecodeError) as error:
+            logger.warning("无法加载调度器状态: %s", error)
     return {}
 
-def save_scheduler_state(state):
-    """保存调度器状态"""
-    try:
-        with open(STATE_FILE_PATH, 'w') as f:
-            json.dump(state, f)
-    except Exception as e:
-        logger.warning(f"无法保存调度器状态: {e}")
 
-def run_certificate_check():
-    """运行证书检查和更新任务"""
+def save_scheduler_state(state: dict) -> None:
+    try:
+        with open(STATE_FILE_PATH, "w", encoding="utf-8") as file:
+            json.dump(state, file)
+    except OSError as error:
+        logger.warning("无法保存调度器状态: %s", error)
+
+
+def run_certificate_check() -> bool:
+    """运行一次证书检查与更新子进程，并实时转发日志。"""
+    global _current_process
     logger.info("开始执行证书检查与更新任务...")
 
     try:
-        # 执行主程序，使用 Popen 实时输出日志
-        process = subprocess.Popen([
-            'python', '/app/src/main.py'
-        ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        process = subprocess.Popen(
+            ["python", "/app/src/main.py"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        with _process_lock:
+            _current_process = process
 
-        import threading
-
-        def read_output():
+        def pump_output() -> None:
+            assert process.stdout is not None
             for line in process.stdout:
-                print(line, end='', flush=True)
+                print(line, end="", flush=True)
 
-        reader = threading.Thread(target=read_output, daemon=True)
+        reader = threading.Thread(target=pump_output, daemon=True)
         reader.start()
 
-        # 等待进程完成，设置 15 分钟超时（acme.sh DNS 验证可能需要较长时间）
         try:
-            process.wait(timeout=900)
+            process.wait(timeout=CHECK_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired:
-            logger.error("证书检查与更新任务执行超时（15分钟）")
+            logger.error("证书检查与更新任务执行超时（%s 秒），终止子进程", CHECK_TIMEOUT_SECONDS)
             process.kill()
             process.wait()
             return False
 
         reader.join(timeout=5)
 
+        if STOP_REQUESTED.is_set():
+            logger.info("任务因退出信号被中断")
+            return False
         if process.returncode == 0:
             logger.info("证书检查与更新任务执行成功")
         else:
-            logger.error(f"证书检查与更新任务执行失败，返回码: {process.returncode}")
-
+            logger.error("证书检查与更新任务执行失败，返回码: %s", process.returncode)
         return process.returncode == 0
-    except Exception as e:
-        logger.error(f"执行证书检查与更新任务时发生异常: {e}")
+    except OSError as error:
+        logger.error("无法启动证书检查任务: %s", error)
         return False
+    finally:
+        with _process_lock:
+            _current_process = None
 
-def calculate_next_run_time():
-    """计算下次运行时间"""
+
+def calculate_next_run_time() -> datetime:
+    """计算下次运行时间：取固定间隔与状态文件中更早的时间。"""
     config_manager = ConfigManager()
-    interval_days = config_manager.cert_check_interval_days
-    
-    # 默认按配置间隔计算下次运行时间
-    next_run = get_local_time() + timedelta(days=interval_days)
-    
-    # 检查状态文件中是否有更精确的下次运行时间
+    next_run = now_local() + timedelta(days=config_manager.cert_check_interval_days)
+
     state = load_scheduler_state()
-    if 'next_run_time' in state:
+    raw = state.get("next_run_time")
+    if raw:
         try:
-            scheduled_next_run = datetime.fromisoformat(state['next_run_time'])
-            # 取两个时间中较早的一个
-            next_run = min(next_run, scheduled_next_run)
-        except Exception as e:
-            logger.warning(f"无法解析状态文件中的下次运行时间: {e}")
-    
+            scheduled = datetime.fromisoformat(raw)
+            scheduled = to_local(scheduled)
+            next_run = min(next_run, scheduled)
+        except (TypeError, ValueError) as error:
+            logger.warning("无法解析状态文件中的下次运行时间: %s", error)
     return next_run
 
-def main():
-    """主循环函数"""
+
+def _sleep_until(next_run_time: datetime) -> None:
+    """分片睡眠，便于及时响应退出信号。"""
+    while not STOP_REQUESTED.is_set():
+        remaining = (next_run_time - now_local()).total_seconds()
+        if remaining <= 0:
+            return
+        time.sleep(min(remaining, SLEEP_CHUNK_SECONDS))
+
+
+def main() -> int:
     logger.info("=== 证书续签服务启动 ===")
-    
-    # 立即执行一次任务
+    signal.signal(signal.SIGTERM, _handle_signal)
+    signal.signal(signal.SIGINT, _handle_signal)
+
     logger.info("首次启动，立即执行证书检查任务")
     run_certificate_check()
-    
-    while True:
+
+    while not STOP_REQUESTED.is_set():
         try:
-            # 计算下次运行时间
             next_run_time = calculate_next_run_time()
-            
-            # 计算睡眠时间
-            sleep_seconds = (next_run_time - get_local_time()).total_seconds()
-            
+            sleep_seconds = (next_run_time - now_local()).total_seconds()
             if sleep_seconds > 0:
-                logger.info(f"下次运行时间: {next_run_time.strftime('%Y-%m-%d %H:%M:%S')} "
-                           f"(约 {sleep_seconds/3600:.1f} 小后)")
-                
-                # 分段睡眠，每分钟检查一次是否需要提前执行
-                while sleep_seconds > 0:
-                    # 每次最多睡眠60秒
-                    sleep_chunk = min(sleep_seconds, 60)
-                    time.sleep(sleep_chunk)
-                    sleep_seconds -= sleep_chunk
-                    
-                    # 重新检查下次运行时间，以防有变化
-                    new_next_run_time = calculate_next_run_time()
-                    if new_next_run_time < next_run_time:
-                        logger.info("检测到新的下次运行时间，更新计划")
-                        next_run_time = new_next_run_time
-                        break
-                
-                # 执行任务
+                logger.info(
+                    "下次运行时间: %s（约 %.1f 小时后）",
+                    format_local(next_run_time),
+                    sleep_seconds / 3600,
+                )
+                _sleep_until(next_run_time)
+                if STOP_REQUESTED.is_set():
+                    break
                 run_certificate_check()
             else:
-                # 如果计算出的时间已经过去，立即执行
                 logger.warning("计划的执行时间已过，立即执行任务")
                 run_certificate_check()
-                # 等待一段时间再继续循环
-                time.sleep(60)
-                
-        except KeyboardInterrupt:
-            logger.info("收到中断信号，正在退出...")
-            break
-        except Exception as e:
-            logger.error(f"主循环中发生异常: {e}")
-            # 发生异常时等待一段时间再继续
+                time.sleep(min(60, SLEEP_CHUNK_SECONDS))
+        except Exception as error:  # noqa: BLE001 - 主循环需要兜底，避免服务退出
+            logger.error("主循环中发生异常: %s", error)
             time.sleep(60)
 
+    logger.info("证书续签服务已退出")
+    return 0
+
+
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
