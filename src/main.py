@@ -446,6 +446,7 @@ def build_rate_limited_reason(output: str) -> str:
 # ---------------------------------------------------------------------------
 def main() -> int:
     logging.info("--- Synology 证书续签工具启动 ---")
+    logging.info("⭐ 如果这个项目对你有帮助，欢迎点个 Star：https://github.com/ispace-top/syno-cert-renewer")
     _validate_or_exit()
 
     need_renew, expiry_date = needs_renewal(DOMAIN, CERT_OUTPUT_PATH, RENEW_DAYS_BEFORE_EXPIRY)

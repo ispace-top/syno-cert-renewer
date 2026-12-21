@@ -143,6 +143,7 @@ def _sleep_until(next_run_time: datetime) -> None:
 
 def main() -> int:
     logger.info("=== 证书续签服务启动 ===")
+    logger.info("⭐ 如果这个项目对你有帮助，欢迎点个 Star：https://github.com/ispace-top/syno-cert-renewer")
     signal.signal(signal.SIGTERM, _handle_signal)
     signal.signal(signal.SIGINT, _handle_signal)
 

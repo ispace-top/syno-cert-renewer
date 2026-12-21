@@ -13,6 +13,7 @@
     <a href="https://hub.docker.com/r/wapedkj/syno-cert-renewer"><img src="https://img.shields.io/docker/pulls/wapedkj/syno-cert-renewer?style=flat-square" alt="Docker Pulls"></a>
     <a href="https://hub.docker.com/r/wapedkj/syno-cert-renewer/tags"><img src="https://img.shields.io/docker/v/wapedkj/syno-cert-renewer/latest?style=flat-square&label=image" alt="Docker Image Version"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
+    <a href="https://github.com/ispace-top/syno-cert-renewer/stargazers"><img src="https://img.shields.io/github/stars/ispace-top/syno-cert-renewer?style=flat-square&color=e8b44c" alt="Stars"></a>
   </p>
 
   <p>
