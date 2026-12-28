@@ -8,8 +8,6 @@
 
   <p>
     <a href="https://github.com/ispace-top/syno-cert-renewer/releases/latest"><img src="https://img.shields.io/github/v/release/ispace-top/syno-cert-renewer?display_name=tag&style=flat-square&label=release" alt="Latest Release"></a>
-    <a href="https://github.com/ispace-top/syno-cert-renewer/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ispace-top/syno-cert-renewer/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
-    <a href="https://github.com/ispace-top/syno-cert-renewer/actions/workflows/docker-image.yml"><img src="https://img.shields.io/github/actions/workflow/status/ispace-top/syno-cert-renewer/docker-image.yml?style=flat-square&label=docker%20image" alt="Docker Image"></a>
     <a href="https://hub.docker.com/r/wapedkj/syno-cert-renewer"><img src="https://img.shields.io/docker/pulls/wapedkj/syno-cert-renewer?style=flat-square" alt="Docker Pulls"></a>
     <a href="https://hub.docker.com/r/wapedkj/syno-cert-renewer/tags"><img src="https://img.shields.io/docker/v/wapedkj/syno-cert-renewer/latest?style=flat-square&label=image" alt="Docker Image Version"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
@@ -313,43 +311,6 @@ output/
 
 > 💡 证书文件保存在挂载的 `/output` 中，容器重建后仍会先读取它判断是否需要续签，**不会**因为重建容器而重复申请证书。但请务必挂载 `/output` 并保留，否则每次启动都会重新申请，容易触发 Let's Encrypt 速率限制。
 
-## 🧰 本地开发与测试
-
-```bash
-git clone https://github.com/ispace-top/syno-cert-renewer.git
-cd syno-cert-renewer
-
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
-
-python -m compileall -q src   # 语法检查
-python -m pytest -q           # 运行单元测试（34 个）
-
-# 构建镜像
-docker build -t syno-cert-renewer:local .
-# 单次运行（需要真实 DNS 凭证才会真正申请证书）
-docker run --rm -v $(pwd)/output:/output \
-  -e DOMAIN=example.com -e DNS_API=dns_cf -e ACME_EMAIL=you@example.com \
-  -e CF_Token=... syno-cert-renewer:local single
-```
-
-## 🤖 CI/CD
-
-| 工作流 | 触发 | 内容 |
-| :--- | :--- | :--- |
-| [`ci.yml`](.github/workflows/ci.yml) | push `main` / PR | Python 语法检查 + 34 个单元测试 + Docker 镜像构建与冒烟测试 |
-| [`docker-image.yml`](.github/workflows/docker-image.yml) | 发布 Release（`published`）/ 手动触发 | 构建并推送 `amd64` + `arm64` 多架构镜像到 Docker Hub |
-
-发布新版本：
-
-```bash
-git tag 0.0.8
-git push origin 0.0.8
-gh release create 0.0.8 --generate-notes   # 发布后自动构建镜像
-```
-
-Docker 镜像标签：`0.0.8`、`0.0`、`0`、`latest`。
-
 ## ❓ 常见问题
 
 <details>
@@ -430,35 +391,10 @@ docker compose pull && docker compose up -d
 ```
 </details>
 
-## 🧾 项目结构
-
-```
-syno-cert-renewer/
-├── .github/workflows/
-│   ├── ci.yml                # CI：语法检查 + 单元测试 + 镜像冒烟测试
-│   └── docker-image.yml      # Release 时构建多架构镜像
-├── src/
-│   ├── main.py               # 单次执行入口：检查 → 申请 → 部署 → 输出 → 通知
-│   ├── main_loop.py          # 常驻循环调度入口（默认模式）
-│   ├── cert_utils.py         # 证书检查 / 解析 / 域名校验
-│   ├── config_manager.py     # 配置管理（环境变量优先）
-│   ├── time_utils.py         # 时区与本地时间
-│   ├── utils.py              # 通用工具（截断等）
-│   ├── config/               # 配置示例（config.json / docker-compose.yml）
-│   └── notifiers/            # 通知器（企业微信，可扩展更多渠道）
-├── tests/                    # pytest 单元测试
-├── docs/banner.svg           # README 头图
-├── Dockerfile                # 多阶段基础镜像（固定 acme.sh 版本）
-├── entrypoint.sh             # 容器入口（时区设置 / loop / single）
-├── requirements.txt          # 运行依赖（固定版本）
-└── CHANGELOG.md              # 版本更新记录
-```
-
 ## 🤝 参与贡献
 
 欢迎提 [Issue](https://github.com/ispace-top/syno-cert-renewer/issues) 或 PR：
 
-- 提交前请确保 `python -m pytest -q` 与 `docker build .` 通过；
 - 新增 DNS 服务商支持无需改代码 —— 直接在环境变量中传入 acme.sh 对应变量名即可；
 - 新增通知渠道可实现 `src/notifiers/base_notifier.py` 中的 `BaseNotifier` 接口，并注册到 `NotificationManager`；
 - 如果这个项目帮你省下了证书管理的时间，欢迎点个 **⭐ Star** 支持一下！
