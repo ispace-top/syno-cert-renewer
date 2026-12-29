@@ -20,6 +20,11 @@
     <img src="https://img.shields.io/badge/amd64%20%2B%20arm64-multi--arch-07C160?style=flat-square" alt="Multi-arch">
     <img src="https://img.shields.io/badge/群晖-DSM%207.x-5B8FF9?style=flat-square" alt="Synology DSM 7.x">
   </p>
+  <p>
+    <a href="https://linux.do" alt="LINUX DO">
+      <img src="https://img.shields.io/badge/LINUX-DO-FFB003?style=flat-square" alt="LINUX DO 社区">
+    </a>
+  </p>
 </div>
 
 ---
