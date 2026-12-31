@@ -1,4 +1,4 @@
-<svg width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Syno Cert Renewer：群晖泛域名证书自动申请与续签">
+<svg width="1200" height="300" viewBox="0 0 1200 300" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SynoCertRenewer：群晖泛域名证书自动申请与续签">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#06101C"/>
@@ -31,7 +31,7 @@
   <circle cx="1020" cy="128" r="86" fill="#3DDC97" fill-opacity="0.12" filter="url(#soft)"/>
 
   <!-- 左侧标题 -->
-  <text x="64" y="110" fill="#EAF7F0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="58" font-weight="700" letter-spacing="1">Syno Cert Renewer</text>
+  <text x="64" y="110" fill="#EAF7F0" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="58" font-weight="700" letter-spacing="1">SynoCertRenewer</text>
   <text x="66" y="156" fill="#7FE0AE" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="23">群晖泛域名证书自动申请 · 续签 · 一键部署到 DSM</text>
   <rect x="64" y="178" width="240" height="4" rx="2" fill="url(#accent)"/>
 
@@ -49,7 +49,7 @@
     <text x="474" y="225" fill="#8FE8BB" text-anchor="middle">Docker</text>
   </g>
 
-  <text x="64" y="278" fill="#4E7A66" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13">github.com/ispace-top/syno-cert-renewer</text>
+  <text x="64" y="278" fill="#4E7A66" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13">github.com/ispace-top/SynoCertRenewer</text>
 
   <!-- 右侧：NAS → 证书盾牌 -->
   <g>

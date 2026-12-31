@@ -42,7 +42,7 @@ RUN chmod +x entrypoint.sh
 
 LABEL org.opencontainers.image.title="syno-cert-renewer" \
       org.opencontainers.image.description="Synology 泛域名证书自动申请/续签工具（acme.sh + DSM 自动部署 + 企业微信通知）" \
-      org.opencontainers.image.source="https://github.com/ispace-top/syno-cert-renewer" \
+      org.opencontainers.image.source="https://github.com/ispace-top/SynoCertRenewer" \
       org.opencontainers.image.licenses="MIT"
 
 ENTRYPOINT ["/app/entrypoint.sh"]

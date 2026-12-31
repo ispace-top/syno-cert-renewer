@@ -1,17 +1,17 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="Syno Cert Renewer — 群晖泛域名证书自动申请与续签" width="100%">
+  <img src="docs/banner.svg" alt="SynoCertRenewer — 群晖泛域名证书自动申请与续签" width="100%">
 
-  <h1>Syno Cert Renewer</h1>
+  <h1>SynoCertRenewer</h1>
 
   <p><b>为群晖（Synology）NAS 自动申请、续签并部署 Let's Encrypt 泛域名证书。</b><br/>
   Docker 一键部署，DNS-01 验证支持 <code>example.com</code> 与 <code>*.example.com</code>，可自动导入 DSM，并通过企业微信推送结果。</p>
 
   <p>
-    <a href="https://github.com/ispace-top/syno-cert-renewer/releases/latest"><img src="https://img.shields.io/github/v/release/ispace-top/syno-cert-renewer?display_name=tag&style=flat-square&label=release" alt="Latest Release"></a>
+    <a href="https://github.com/ispace-top/SynoCertRenewer/releases/latest"><img src="https://img.shields.io/github/v/release/ispace-top/SynoCertRenewer?display_name=tag&style=flat-square&label=release" alt="Latest Release"></a>
     <a href="https://hub.docker.com/r/wapedkj/syno-cert-renewer"><img src="https://img.shields.io/docker/pulls/wapedkj/syno-cert-renewer?style=flat-square" alt="Docker Pulls"></a>
     <a href="https://hub.docker.com/r/wapedkj/syno-cert-renewer/tags"><img src="https://img.shields.io/docker/v/wapedkj/syno-cert-renewer/latest?style=flat-square&label=image" alt="Docker Image Version"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
-    <a href="https://github.com/ispace-top/syno-cert-renewer/stargazers"><img src="https://img.shields.io/github/stars/ispace-top/syno-cert-renewer?style=flat-square&color=e8b44c" alt="Stars"></a>
+    <a href="https://github.com/ispace-top/SynoCertRenewer/stargazers"><img src="https://img.shields.io/github/stars/ispace-top/SynoCertRenewer?style=flat-square&color=e8b44c" alt="Stars"></a>
   </p>
 
   <p>
@@ -398,7 +398,7 @@ docker compose pull && docker compose up -d
 
 ## 🤝 参与贡献
 
-欢迎提 [Issue](https://github.com/ispace-top/syno-cert-renewer/issues) 或 PR：
+欢迎提 [Issue](https://github.com/ispace-top/SynoCertRenewer/issues) 或 PR：
 
 - 新增 DNS 服务商支持无需改代码 —— 直接在环境变量中传入 acme.sh 对应变量名即可；
 - 新增通知渠道可实现 `src/notifiers/base_notifier.py` 中的 `BaseNotifier` 接口，并注册到 `NotificationManager`；
