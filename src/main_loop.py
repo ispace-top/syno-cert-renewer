@@ -32,6 +32,9 @@ logger = logging.getLogger(__name__)
 STATE_FILE_PATH = "/app/.scheduler_state"
 CHECK_TIMEOUT_SECONDS = 900  # acme.sh DNS 验证可能较慢，给足 15 分钟
 SLEEP_CHUNK_SECONDS = 60
+# 状态文件中的计划时间已过时（旧版本残留、子进程崩溃未保存状态等）的重试退避，
+# 与 main.py 的失败退避保持一致，避免立即重跑形成每分钟一次的循环
+PAST_SCHEDULE_RETRY_DELAY = timedelta(hours=1)
 
 STOP_REQUESTED = threading.Event()
 _current_process: Optional[subprocess.Popen] = None
@@ -116,9 +119,15 @@ def run_certificate_check() -> bool:
 
 
 def calculate_next_run_time() -> datetime:
-    """计算下次运行时间：取固定间隔与状态文件中更早的时间。"""
+    """计算下次运行时间：取固定间隔与状态文件中更早的时间。
+
+    本函数只在一次检查刚运行完后调用，因此状态文件中的计划时间若已过，
+    说明上一轮没有保存出未来的计划时间（失败退避应由 main.py 保存），
+    此时按退避间隔推迟，而不是立即重跑。
+    """
     config_manager = ConfigManager()
-    next_run = now_local() + timedelta(days=config_manager.cert_check_interval_days)
+    now = now_local()
+    next_run = now + timedelta(days=config_manager.cert_check_interval_days)
 
     state = load_scheduler_state()
     raw = state.get("next_run_time")
@@ -126,6 +135,13 @@ def calculate_next_run_time() -> datetime:
         try:
             scheduled = datetime.fromisoformat(raw)
             scheduled = to_local(scheduled)
+            if scheduled <= now:
+                logger.warning(
+                    "状态文件中的计划运行时间 %s 已过，按失败退避在 %s 后重试",
+                    format_local(scheduled),
+                    PAST_SCHEDULE_RETRY_DELAY,
+                )
+                scheduled = now + PAST_SCHEDULE_RETRY_DELAY
             next_run = min(next_run, scheduled)
         except (TypeError, ValueError) as error:
             logger.warning("无法解析状态文件中的下次运行时间: %s", error)

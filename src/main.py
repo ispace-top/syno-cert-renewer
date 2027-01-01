@@ -42,6 +42,8 @@ SCHEDULER_STATE_FILE_PATH = "/app/.scheduler_state"
 DEFAULT_RENEW_DAYS = 30
 DEFAULT_CHECK_INTERVAL_DAYS = 7
 ACME_COMMAND_TIMEOUT = 600
+# 失败退避：失败后至少间隔这么久再重试，避免持续性故障时每分钟重试并刷通知
+FAILURE_RETRY_DELAY = timedelta(hours=1)
 DOMAIN_PATTERN = re.compile(r"^(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.(?!-)[A-Za-z0-9-]{1,63}(?<!-))+$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 RATE_LIMIT_MARKERS = ("urn:ietf:params:acme:error:rateLimited", "too many certificates", "rateLimited")
@@ -130,6 +132,17 @@ def compute_next_run_time(expiry_date: Optional[datetime]) -> datetime:
         horizon = expiry_date - timedelta(days=max(RENEW_DAYS_BEFORE_EXPIRY - 1, 0))
         next_run = min(next_run, to_local(horizon))
     return next_run
+
+
+def compute_failure_next_run_time() -> datetime:
+    """计算失败后的下次运行时间：固定退避 FAILURE_RETRY_DELAY 后重试。
+
+    不能复用 compute_next_run_time()：证书进入续签窗口后它算出的时间
+    已经在过去，main_loop 看到计划时间已过会立即重跑，形成约每分钟
+    一次的重试与失败通知；无证书时它又是完整的检查间隔（默认 7 天），
+    临时故障恢复后要等太久。
+    """
+    return now_local() + FAILURE_RETRY_DELAY
 
 
 # ---------------------------------------------------------------------------
@@ -224,6 +237,8 @@ def _validate_or_exit() -> None:
         return
     message = "❌ 配置错误，程序终止\n\n" + "\n".join(f"• {error}" for error in errors)
     message += "\n\n请检查环境变量或 /config/config.json 中的配置。"
+    # 保存退避后的下次运行时间，避免状态文件残留的过去时间让 main_loop 每分钟重跑
+    save_scheduler_state(compute_failure_next_run_time())
     dispatch_notification("failure", message)
     sys.exit(1)
 
@@ -462,7 +477,7 @@ def main() -> int:
     logging.info("证书需要续签，开始执行 acme.sh 流程...")
     if not setup_acme_account():
         reason = "acme.sh 账户设置失败"
-        next_run_time = compute_next_run_time(expiry_date)
+        next_run_time = compute_failure_next_run_time()
         save_run_state(expiry_date, True, next_run_time)
         save_scheduler_state(next_run_time)
         dispatch_notification("failure", build_failure_details(reason, next_run_time))
@@ -472,10 +487,9 @@ def main() -> int:
     if not issue_success:
         if is_rate_limited(issue_output):
             reason = build_rate_limited_reason(issue_output)
-            next_run_time = now_local() + timedelta(hours=1)
-        else:
+            else:
             reason = issue_output or "证书申请/续签失败"
-            next_run_time = compute_next_run_time(expiry_date)
+        next_run_time = compute_failure_next_run_time()
         save_run_state(expiry_date, True, next_run_time)
         save_scheduler_state(next_run_time)
         dispatch_notification("failure", build_failure_details(reason, next_run_time))
@@ -484,8 +498,8 @@ def main() -> int:
     deploy_success, deploy_error = deploy_to_synology()
 
     install_success, install_error = install_cert()
-    next_run_time = compute_next_run_time(expiry_date)
     if not install_success:
+        next_run_time = compute_failure_next_run_time()
         save_run_state(expiry_date, True, next_run_time)
         save_scheduler_state(next_run_time)
         dispatch_notification("failure", build_failure_details(install_error, next_run_time))
@@ -508,6 +522,8 @@ def main() -> int:
     if AUTO_DEPLOY_TO_SYNOLOGY and not deploy_success:
         problems.append(f"自动部署到 Synology DSM 失败: {deploy_error}")
 
+    if problems:
+        next_run_time = compute_failure_next_run_time()
     save_run_state(new_expiry, True, next_run_time)
     save_scheduler_state(next_run_time)
 
